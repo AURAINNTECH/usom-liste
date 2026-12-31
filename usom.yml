@@ -1,0 +1,31 @@
+name: USOM listesini guncelle
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: usom
+jobs:
+  guncelle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Listeyi indir
+        run: |
+          mkdir -p liste
+          kod=0
+          python3 usom_sophos.py --gun 90 --klasor liste --istisna istisna.txt || kod=$?
+          # 2: bir dosyada supheli dusus, o dosyanin eski hali korundu
+          if [ "$kod" -eq 2 ]; then echo "::warning::Supheli dusus, eski dosya korundu"; exit 0; fi
+          exit "$kod"
+      - name: Kaydet
+        run: |
+          git add liste
+          if git diff --cached --quiet; then echo "Degisiklik yok"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "USOM listesi guncellendi"
+          git push
